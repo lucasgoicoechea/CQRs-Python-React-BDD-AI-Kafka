@@ -1,0 +1,1 @@
+"""Inbound composition adapters."""

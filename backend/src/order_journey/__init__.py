@@ -1,0 +1,2 @@
+"""Order journey CQRS core."""
+

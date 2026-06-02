@@ -1,0 +1,61 @@
+﻿schema: spec-driven
+
+context: |
+  Project: cqrs-python-react-bdd-ai-kafka
+  Status: empty workspace; architecture and implementation stack are not established yet.
+  Portfolio intent: scalable CQRS example with Clean Architecture, observability, Kafka, React web, React Native, and AWS Lambda readiness.
+  Persistence: visible OpenSpec artifacts committed with the project.
+  Delivery: single portfolio documentation size exception accepted by the user.
+
+strict_tdd: false
+
+testing:
+  detected: 2026-06-02
+  detection_mode: static-only
+  strict_tdd: false
+  reason: No source files, manifests, test runner, or test configuration exist yet.
+  runner:
+    framework: null
+    command: ""
+  layers:
+    unit: false
+    integration: false
+    e2e: false
+  coverage:
+    available: false
+    command: ""
+  quality:
+    linter: ""
+    type_checker: ""
+    formatter: ""
+
+rules:
+  proposal:
+    - Define the smallest polished portfolio vertical slice and its growth path.
+    - Include rollback or simplification plan for risky scope.
+  specs:
+    - Use Given/When/Then for scenarios.
+    - Use RFC 2119 keywords for normative requirements.
+    - Keep command and query responsibilities explicit.
+  design:
+    - Enforce Clean Architecture dependency direction.
+    - Keep domain and application layers independent from FastAPI, Kafka, AWS Lambda, persistence, React, and React Native.
+    - Use an outbox boundary for reliable event publication.
+    - Include observability propagation across API, outbox, broker, and consumers.
+    - Document local Kafka and AWS Lambda deployment tradeoffs without pretending they are interchangeable.
+  tasks:
+    - Group work into reviewable phases even though a single portfolio size exception is accepted.
+    - Add test tooling before implementation and enable strict TDD once a runner exists.
+  apply:
+    tdd: false
+    test_command: ""
+    instructions:
+      - Do not start services, run the application, run Docker Compose, or install dependencies unless the user explicitly changes the constraint.
+  verify:
+    test_command: ""
+    build_command: ""
+    coverage_threshold: 0
+    instructions:
+      - Use static verification only while the no-execution constraint remains active.
+  archive:
+    - Warn before merging destructive deltas.

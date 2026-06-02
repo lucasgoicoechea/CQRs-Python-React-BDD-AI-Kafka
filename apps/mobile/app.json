@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Order Journey",
+    "slug": "order-journey",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#F5F7FB"
+    },
+    "android": {
+      "package": "com.portfolio.orderjourney"
+    },
+    "ios": {
+      "bundleIdentifier": "com.portfolio.orderjourney"
+    }
+  }
+}

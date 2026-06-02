@@ -1,0 +1,77 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Reference-only serverless ingress and event-routing sketch for the portfolio
+  order journey. This template has not been deployed or runtime-validated.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    Timeout: 10
+    MemorySize: 256
+    Tracing: Active
+    Environment:
+      Variables:
+        EVENT_BUS_NAME: !Ref OrderEventBus
+        EVENT_SOURCE: portfolio.orders
+        OTEL_SERVICE_NAMESPACE: portfolio-order-journey
+
+Resources:
+  OrderApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: "$default"
+
+  OrderCommandFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      # The module exists today. Runtime composition must inject the application
+      # bus before this reference sketch can be packaged or deployed.
+      CodeUri: ../../backend/src/
+      Handler: order_journey.entrypoints.lambda_handlers.handle_command
+      Policies:
+        - EventBridgePutEventsPolicy:
+            EventBusName: !Ref OrderEventBus
+      Events:
+        Commands:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref OrderApi
+            Path: /orders/{proxy+}
+            Method: POST
+
+  OrderQueryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      # The module exists today. Runtime composition must inject the application
+      # bus before this reference sketch can be packaged or deployed.
+      CodeUri: ../../backend/src/
+      Handler: order_journey.entrypoints.lambda_handlers.handle_query
+      Events:
+        Queries:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref OrderApi
+            Path: /orders/{proxy+}
+            Method: GET
+
+  OrderEventBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: portfolio-order-journey
+
+  OrderProjectionRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: >
+        Reference routing rule only. Add a composed projection Lambda target
+        after the backend exposes a projection handler.
+      EventBusName: !Ref OrderEventBus
+      EventPattern:
+        source: [portfolio.orders]
+
+Outputs:
+  OrderApiUrl:
+    Description: Reference HTTP API endpoint.
+    Value: !Sub "https://${OrderApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"

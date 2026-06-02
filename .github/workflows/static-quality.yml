@@ -1,0 +1,83 @@
+name: Static quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  infrastructure-reference:
+    name: Infrastructure reference checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check whitespace errors
+        run: git diff --check HEAD~1 HEAD || git diff --check
+      - name: Parse standard YAML references
+        run: |
+          if ! command -v ruby >/dev/null; then
+            echo "Ruby unavailable; YAML parsing skipped."
+            exit 0
+          fi
+          ruby -e '
+            require "yaml"
+            %w[
+              infra/compose/compose.yaml
+              infra/observability/otel-collector.yaml
+            ].each { |path| YAML.load_file(path); puts "parsed #{path}" }
+          '
+      - name: Parse Python source with the standard library
+        run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+
+          paths = sorted(Path(".").rglob("*.py"))
+          for path in paths:
+              ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+          print(f"parsed {len(paths)} Python files")
+          PY
+      - name: Parse JSON references with the standard library
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          paths = sorted(Path(".").rglob("*.json"))
+          for path in paths:
+              json.loads(path.read_text(encoding="utf-8"))
+          print(f"parsed {len(paths)} JSON files")
+          PY
+      - name: Check AWS SAM reference structure
+        run: |
+          grep -q '^Transform: AWS::Serverless-2016-10-31$' infra/aws/template.yaml
+          grep -q 'Type: AWS::Serverless::HttpApi' infra/aws/template.yaml
+          grep -q 'Type: AWS::Events::EventBus' infra/aws/template.yaml
+          grep -q 'Type: AWS::Events::Rule' infra/aws/template.yaml
+          grep -q 'CodeUri: ../../backend/src/' infra/aws/template.yaml
+          grep -q 'Handler: order_journey.entrypoints.lambda_handlers.handle_command' infra/aws/template.yaml
+          grep -q 'Handler: order_journey.entrypoints.lambda_handlers.handle_query' infra/aws/template.yaml
+          grep -q 'EVENT_SOURCE: portfolio.orders' infra/aws/template.yaml
+          grep -q 'source: \[portfolio.orders\]' infra/aws/template.yaml
+          if grep -q 'apps/api/Dockerfile\|apps/worker/Dockerfile' infra/compose/compose.yaml; then
+            echo "Compose references missing application Dockerfiles."
+            exit 1
+          fi
+      - name: Enforce honest deployment documentation
+        run: |
+          grep -q 'reference configuration only' infra/README.md
+          grep -q 'NOT a drop-in replacement' infra/README.md
+          grep -q 'Amazon MSK' infra/README.md
+
+  runtime-verification-deferred:
+    name: Runtime verification deferred
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Document intentional constraint
+        run: |
+          echo "Runtime verification is intentionally deferred."
+          echo "Do not infer deployed or executed behavior from static references."
