@@ -16,6 +16,27 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check whitespace errors
         run: git diff --check HEAD~1 HEAD || git diff --check
+      - name: Check conflict markers
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          marker_parts = (("<" * 7), ("=" * 7), (">" * 7))
+          ignored_parts = {".git", "node_modules", ".venv"}
+          hits = []
+          for path in Path(".").rglob("*"):
+              if not path.is_file() or any(part in ignored_parts for part in path.parts):
+                  continue
+              try:
+                  text = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              if any(marker in text for marker in marker_parts):
+                  hits.append(str(path))
+          if hits:
+              raise SystemExit("Conflict markers found in: " + ", ".join(sorted(hits)))
+          print("no conflict markers found")
+          PY
       - name: Parse standard YAML references
         run: |
           if ! command -v ruby >/dev/null; then
@@ -60,6 +81,10 @@ jobs:
           grep -q 'CodeUri: ../../backend/src/' infra/aws/template.yaml
           grep -q 'Handler: order_journey.entrypoints.lambda_handlers.handle_command' infra/aws/template.yaml
           grep -q 'Handler: order_journey.entrypoints.lambda_handlers.handle_query' infra/aws/template.yaml
+          grep -q 'Path: /orders$' infra/aws/template.yaml
+          grep -q 'Path: /orders/{order_id}/payment$' infra/aws/template.yaml
+          grep -q 'Path: /orders/{order_id}/shipment$' infra/aws/template.yaml
+          grep -q 'Path: /orders/{order_id}$' infra/aws/template.yaml
           grep -q 'EVENT_SOURCE: portfolio.orders' infra/aws/template.yaml
           grep -q 'source: \[portfolio.orders\]' infra/aws/template.yaml
           if grep -q 'apps/api/Dockerfile\|apps/worker/Dockerfile' infra/compose/compose.yaml; then

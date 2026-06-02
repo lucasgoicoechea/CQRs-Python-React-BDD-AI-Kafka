@@ -1,5 +1,7 @@
 ## Exploration: Portfolio Order Journey
 
+> **Historical planning artifact:** this document records the empty-workspace exploration. Paths and implementation statements below describe the initial proposal, not the current repository state. Use `design.md`, `tasks.md`, and the root documentation for the current static scaffold.
+
 ### Current State
 The workspace contains only the OpenSpec bootstrap. There is no application code, dependency manifest, test runner, or runtime configuration to inspect. The architecture below is therefore a proposed portfolio shape, not a verified implementation.
 

@@ -30,7 +30,7 @@ def dispatch_command(event: dict[str, Any], _context: Any, *, command_bus: Comma
     correlation = CorrelationContext.from_headers(event.get("headers") or {})
     correlation.bind()
     payload = json.loads(event.get("body") or "{}")
-    receipt = command_bus.dispatch(_command_from_payload(payload, correlation.correlation_id))
+    receipt = command_bus.dispatch(_command_from_event(event, payload, correlation.correlation_id))
     if not isinstance(receipt, CommandReceipt):
         raise TypeError("Command handlers must return CommandReceipt.")
     return {
@@ -52,8 +52,21 @@ def dispatch_query(event: dict[str, Any], _context: Any, *, query_bus: QueryBus)
     return {"statusCode": 200, "headers": correlation.as_headers(), "body": json.dumps(_jsonable(result), default=str)}
 
 
+def _command_from_event(event: dict[str, Any], payload: dict[str, Any], correlation_id: str) -> object:
+    method, path = _http_route(event)
+    order_id = (event.get("pathParameters") or {}).get("order_id")
+    if method == "POST" and path == "/orders":
+        return CreateOrder(customer_id=payload["customer_id"], correlation_id=correlation_id)
+    if method == "POST" and path.endswith("/payment") and order_id:
+        return ApprovePayment(order_id=order_id, correlation_id=correlation_id)
+    if method == "POST" and path.endswith("/shipment") and order_id:
+        return ShipOrder(order_id=order_id, correlation_id=correlation_id)
+    return _command_from_payload(payload, correlation_id)
+
+
 def _command_from_payload(payload: dict[str, Any], correlation_id: str) -> object:
-    command_type = payload["type"]
+    """Retain an explicit internal dispatch seam for non-HTTP compositions."""
+    command_type = payload.get("type")
     if command_type == "CreateOrder":
         return CreateOrder(customer_id=payload["customer_id"], correlation_id=correlation_id)
     if command_type == "ApprovePayment":
@@ -64,13 +77,25 @@ def _command_from_payload(payload: dict[str, Any], correlation_id: str) -> objec
 
 
 def _query_from_event(event: dict[str, Any]) -> object:
+    method, path = _http_route(event)
     parameters = event.get("queryStringParameters") or {}
+    order_id = (event.get("pathParameters") or {}).get("order_id")
+    if method == "GET" and path == "/orders" and parameters.get("delayed", "").lower() == "true":
+        return ListDelayedOrders()
+    if method == "GET" and order_id:
+        return GetOrderJourney(order_id=order_id)
     query_type = parameters.get("type")
     if query_type == "GetOrderJourney":
         return GetOrderJourney(order_id=parameters["order_id"])
     if query_type == "ListDelayedOrders":
         return ListDelayedOrders()
     raise ValueError(f"Unsupported query type: {query_type}")
+
+
+def _http_route(event: dict[str, Any]) -> tuple[str, str]:
+    context = event.get("requestContext") or {}
+    http = context.get("http") or {}
+    return str(http.get("method", "")).upper(), str(event.get("rawPath", ""))
 
 
 def _jsonable(value: Any) -> Any:

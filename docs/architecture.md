@@ -39,7 +39,7 @@ sequenceDiagram
 
 The outbox is not decoration. It closes the failure window between committing business state and publishing its event.
 
-The intended contract is **at-least-once** delivery. A production relay must wait for broker acknowledgement and commit the published marker explicitly. Concurrent relay workers should claim rows with leasing or `FOR UPDATE SKIP LOCKED`; consumers must remain idempotent because retries can still duplicate delivery.
+The intended contract is **at-least-once** delivery. The static relay locks one pending row per transaction with `FOR UPDATE SKIP LOCKED`, waits for broker acknowledgement, and only then commits the published marker. Runtime verification under concurrent workers remains necessary. Consumers must remain idempotent because retries can still duplicate delivery.
 
 ## Cloud path
 
@@ -57,7 +57,7 @@ The cloud route is a design sketch, not deployed infrastructure. EventBridge + L
 
 ## Observability boundaries
 
-The current scaffold preserves `correlation_id` on the HTTP command path and outbox envelope. Broker adapters expose seams for `correlation_id` and optional `traceparent`. End-to-end W3C trace propagation, projector telemetry, and runtime proof remain future integration work:
+The current static implementation represents `correlation_id` and optional `traceparent` transport from HTTP through outbox metadata and Kafka headers to the consumer boundary. End-to-end OpenTelemetry context binding, projector telemetry, and runtime proof remain future integration work:
 
 ```text
 HTTP -> command -> outbox metadata -> broker headers -> projector telemetry

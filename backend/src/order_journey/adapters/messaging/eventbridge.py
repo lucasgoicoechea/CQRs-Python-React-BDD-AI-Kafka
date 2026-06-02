@@ -23,7 +23,7 @@ class EventBridgePublisher:
         self._source = source
 
     def publish(self, event: EventEnvelope) -> None:
-        self._client.put_events(
+        response = self._client.put_events(
             Entries=[
                 {
                     "Source": self._source,
@@ -33,3 +33,14 @@ class EventBridgePublisher:
                 }
             ]
         )
+        failed_entry_count = response.get("FailedEntryCount", 0)
+        if failed_entry_count:
+            failed_entries = [
+                entry
+                for entry in response.get("Entries", [])
+                if entry.get("ErrorCode") or entry.get("ErrorMessage")
+            ]
+            raise RuntimeError(
+                "EventBridge publication failed "
+                f"for {failed_entry_count} event(s): {failed_entries}"
+            )

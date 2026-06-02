@@ -1,5 +1,7 @@
 # Proposal: Portfolio Order Journey
 
+> **Historical planning artifact:** this proposal captures the original scope decision. Some affected-area paths below were planning placeholders. Use `design.md`, `tasks.md`, and the root documentation for the current static scaffold.
+
 ## Intent
 
 Build a polished portfolio reference that shows how one order journey can grow without pretending to be production-ready. The project will make CQRS, Clean Architecture, reliable events, observability, web, mobile, and Lambda readiness easy to review on GitHub.

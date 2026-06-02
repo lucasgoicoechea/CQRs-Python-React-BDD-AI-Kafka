@@ -4,16 +4,16 @@
 
 Build one modular Python service with strict inward dependencies and two deployable clients. Commands mutate an `Order` aggregate; queries read denormalized journey views. PostgreSQL persists aggregate changes and outbox messages atomically. The local path relays outbox messages through Kafka to a projector. AWS Lambda handlers are separate inbound adapters, not replacements for Kafka.
 
-## Monorepo Layout
+## Current Monorepo Layout
 
 ```text
-apps/{api,worker,web,mobile}/
-services/orders/{domain,application/{commands,queries},ports,adapters}/
-features/steps/  tests/{unit,integration,contract}/
-infra/{compose,aws,diagrams}/  docs/adr/  .github/workflows/
+apps/{web,mobile}/
+backend/src/order_journey/{domain,application,adapters,entrypoints}/
+backend/tests/{unit,integration}/  features/
+infra/{compose,aws,observability}/  docs/adr/  .github/workflows/
 ```
 
-`domain` imports nothing outside the standard library. `application` imports domain and ports. Adapters import inward layers. Composition roots in `apps/api`, `apps/worker`, and Lambda modules wire dependencies. React and React Native call HTTP contracts only.
+`domain` imports nothing outside the standard library. `application` imports domain and ports. Adapters import inward layers. React and React Native call HTTP contracts only. Dedicated API and worker composition roots remain backlog work.
 
 ## Architecture Decisions
 
@@ -37,7 +37,7 @@ AWS: API Gateway -> Lambda adapter -> same application core
 Future AWS events: choose MSK consumers OR EventBridge adapter explicitly.
 ```
 
-Each boundary propagates W3C trace context and `correlation_id`: HTTP headers, outbox metadata, Kafka headers, and projector logs. Emit JSON logs and metrics: command duration/failures, outbox backlog age/count, relay publish failures, consumer lag, projection duration, and invalid transitions.
+The static implementation represents transport of `correlation_id` and optional `traceparent` across HTTP headers, outbox metadata, Kafka headers, and the consumer boundary. OpenTelemetry context binding, projector telemetry, and runtime proof remain backlog work. Planned signals include JSON logs and metrics for command duration/failures, outbox backlog age/count, relay publish failures, consumer lag, projection duration, and invalid transitions.
 
 ## Interfaces / Contracts
 
@@ -60,8 +60,8 @@ Commands: `CreateOrder`, `ApprovePayment`, `ShipOrder`. Events: `OrderCreated`, 
 
 | Area | Create | Purpose |
 |---|---|---|
-| `services/orders/` | Layers above | Pure core, ports, PostgreSQL/Kafka/telemetry/AI adapters |
-| `apps/api`, `apps/worker` | Composition roots | FastAPI endpoints, relay, projector, Lambda handlers |
+| `backend/src/order_journey/` | Layers above | Pure core, ports, PostgreSQL/Kafka/telemetry/AI adapters, and inbound scaffolds |
+| Dedicated API and worker roots | Backlog | Wire FastAPI, relay, projector, and Lambda dependencies |
 | `apps/web`, `apps/mobile` | Clients | Operator dashboard; customer-only timeline |
 | `infra/`, `docs/adr/` | Ops docs | Compose reference, AWS sketch, diagrams, decisions |
 | `features/`, `tests/`, `.github/workflows/` | Quality | BDD, unit/integration/contracts, static CI |
@@ -74,7 +74,7 @@ Commands: `CreateOrder`, `ApprovePayment`, `ShipOrder`. Events: `OrderCreated`, 
 | Integration | Aggregate + outbox atomicity; relay headers; idempotent projection |
 | Contract | FastAPI and Lambda adapters produce equivalent application inputs |
 | BDD | Happy journey, invalid transition, eventual timeline projection |
-| CI | Python format/lint/type/test checks; web/mobile lint, type checks, builds; markdown/YAML validation |
+| CI | Static Python AST, JSON, YAML, SAM-shape, whitespace, and conflict-marker checks only |
 
 Strict TDD MUST be enabled after test tooling exists. Under the current constraint, verification remains static only.
 

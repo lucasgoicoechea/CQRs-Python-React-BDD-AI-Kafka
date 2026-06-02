@@ -25,7 +25,10 @@ class KafkaOutboxRelay:
     def publish_pending(self, *, limit: int = 100) -> int:
         published = 0
         try:
-            for event in self._outbox.pending(limit=limit):
+            for _ in range(limit):
+                event = next(iter(self._outbox.pending(limit=1)), None)
+                if event is None:
+                    break
                 delivery = self._producer.send(
                     self._topic,
                     key=event.aggregate_id.encode(),

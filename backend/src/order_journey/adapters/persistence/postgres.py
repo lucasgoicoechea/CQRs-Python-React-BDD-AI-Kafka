@@ -149,8 +149,33 @@ class PostgresJourneyProjection:
             },
         )
         if self._cursor.fetchone() is None:
+            self._connection.commit()
             return
         self._upsert_journey(event)
+        self._connection.commit()
+
+    def mark_delayed(self, order_id: str, *, delayed_since: datetime) -> None:
+        """Persist delay classification calculated by an external scheduler."""
+        self._cursor.execute(
+            """
+            UPDATE order_journey_projections
+            SET is_delayed = TRUE, delayed_since = %(delayed_since)s
+            WHERE order_id = %(order_id)s
+            """,
+            {"order_id": order_id, "delayed_since": delayed_since},
+        )
+        self._connection.commit()
+
+    def clear_delay(self, order_id: str) -> None:
+        """Clear a delay after a scheduler observes recovery or completion."""
+        self._cursor.execute(
+            """
+            UPDATE order_journey_projections
+            SET is_delayed = FALSE, delayed_since = NULL
+            WHERE order_id = %(order_id)s
+            """,
+            {"order_id": order_id},
+        )
         self._connection.commit()
 
     def _upsert_journey(self, event: EventEnvelope) -> None:

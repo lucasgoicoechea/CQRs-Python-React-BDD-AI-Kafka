@@ -50,17 +50,19 @@ Chain strategy: size-exception
 
 ## Phase 5: Infrastructure and Reviewer Proof
 
-- [x] 5.1 [E] Add local Compose reference for PostgreSQL, Kafka, API, and worker; do not execute it.
+- [x] 5.1 [E] Add local infrastructure-only Compose reference for PostgreSQL, Kafka-compatible broker, and observability collector; do not execute it. API and worker composition remain backlog work.
 - [x] 5.2 [E] Add AWS sketch and ADR: EventBridge + Lambda is the serverless path; Kafka outbox relay is local; MSK remains optional future work.
 - [x] 5.3 [F] Add BDD features for happy journey, invalid shipment, eventual projection, retry idempotency, and trace continuity.
 - [x] 5.4 [E] Add README, Mermaid diagrams, validation matrix, deferred-runtime disclaimer, and reviewer walkthrough.
 
 ## Runtime Verification Backlog
 
-- [ ] Reconcile backend core and adapter contracts.
+- [x] Reconcile backend core and adapter contracts statically.
 - [ ] Add dedicated API and worker composition roots.
-- [ ] Await broker acknowledgement and explicitly commit the outbox published marker.
-- [ ] Add concurrent-relay row leasing or `FOR UPDATE SKIP LOCKED`.
-- [ ] Complete W3C trace propagation and projector telemetry.
-- [ ] Align frontend and backend HTTP contracts.
+- [x] Represent broker acknowledgement before committing the outbox published marker.
+- [x] Represent one-row relay transactions statically; verify concurrent relay behavior at runtime.
+- [ ] Bind OpenTelemetry context and verify W3C trace propagation and projector telemetry at runtime.
+- [x] Align frontend and FastAPI HTTP contracts statically.
+- [ ] Add PostgreSQL migrations and delayed-order state derivation.
+- [x] Align FastAPI, Lambda, web, and SAM route contracts statically; verify parity after composition roots exist.
 - [ ] Install dependencies and execute unit, integration, BDD, client, and infrastructure validation.

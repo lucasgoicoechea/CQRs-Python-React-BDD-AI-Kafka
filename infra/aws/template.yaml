@@ -34,11 +34,23 @@ Resources:
         - EventBridgePutEventsPolicy:
             EventBusName: !Ref OrderEventBus
       Events:
-        Commands:
+        CreateOrder:
           Type: HttpApi
           Properties:
             ApiId: !Ref OrderApi
-            Path: /orders/{proxy+}
+            Path: /orders
+            Method: POST
+        ApprovePayment:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref OrderApi
+            Path: /orders/{order_id}/payment
+            Method: POST
+        ShipOrder:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref OrderApi
+            Path: /orders/{order_id}/shipment
             Method: POST
 
   OrderQueryFunction:
@@ -49,11 +61,17 @@ Resources:
       CodeUri: ../../backend/src/
       Handler: order_journey.entrypoints.lambda_handlers.handle_query
       Events:
-        Queries:
+        GetOrderJourney:
           Type: HttpApi
           Properties:
             ApiId: !Ref OrderApi
-            Path: /orders/{proxy+}
+            Path: /orders/{order_id}
+            Method: GET
+        ListDelayedOrders:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref OrderApi
+            Path: /orders
             Method: GET
 
   OrderEventBus:

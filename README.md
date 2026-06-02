@@ -4,6 +4,28 @@ A reviewer-friendly blueprint for an order journey that can grow without startin
 
 > **Portfolio status:** architecture and scaffolding are intentionally reviewable on GitHub. Runtime execution, deployment, and production-readiness claims are deferred.
 
+## Current repository status
+
+This repository is ready to publish as an **architecture-focused portfolio reference**. It contains reviewable source code, tests-as-code, infrastructure references, and design documentation.
+
+- No containers, services, applications, builds, or dependency installations are required to review the project.
+- Docker Compose is included as an opt-in local reference; it is **not** evidence of a running environment.
+- Static checks cover Python syntax, JSON, YAML, conflict markers, and repository structure.
+- Runtime verification remains explicit backlog work: composition roots, PostgreSQL migrations, dependency installation, and test execution.
+
+## Technology stack
+
+| Area | Technologies |
+|---|---|
+| Backend | Python, FastAPI, CQRS, Clean Architecture |
+| Persistence and messaging | PostgreSQL, transactional outbox, Kafka-compatible local broker |
+| AWS serverless reference | AWS SAM, API Gateway, Lambda, EventBridge |
+| Observability | OpenTelemetry collector reference, `correlation_id`, optional W3C `traceparent` transport |
+| Web client | React, TypeScript, Vite |
+| Mobile client | React Native, Expo, TypeScript |
+| Quality | Pytest examples, Vitest examples, Jest examples, Gherkin BDD scenarios, GitHub Actions |
+| Local infrastructure | Docker Compose |
+
 ## What to review first
 
 1. Follow the [architecture diagram](docs/architecture.md).
@@ -53,17 +75,37 @@ Accepted commands update the aggregate and append an outbox message in the same 
 
 ## Observability
 
-The current scaffold propagates `correlation_id` through HTTP command handling and outbox metadata. Broker adapters include header seams for `correlation_id` and optional `traceparent`, but end-to-end W3C trace propagation and projector telemetry are not runtime-verified yet.
+The current static implementation represents `correlation_id` and optional `traceparent` transport through HTTP command handling, outbox metadata, Kafka headers, and the consumer boundary. End-to-end OpenTelemetry context binding, projector signals, and runtime behavior are not verified yet.
 
 Planned signals include JSON logs, traces, command latency and failure metrics, outbox backlog age, relay failures, consumer lag, projection duration, and invalid transitions.
 
 ## Delivery semantics
 
-The local relay is designed for **at-least-once** delivery: consumers must tolerate duplicate events. The current adapter sketch still requires a runtime integration pass to await broker acknowledgement and commit the published marker explicitly. For concurrent relays, evaluate row leasing or `FOR UPDATE SKIP LOCKED`.
+The local relay is designed for **at-least-once** delivery: consumers must tolerate duplicate events. The static adapter locks one pending row per transaction with `FOR UPDATE SKIP LOCKED`, waits for broker acknowledgement, and only then commits the published marker. Runtime verification under concurrent workers remains backlog work.
 
 ## Repository map
 
-See [docs/repository-map.md](docs/repository-map.md) for the intended structure and dependency direction.
+| Topic | Location |
+|---|---|
+| Project overview | [`README.md`](README.md) |
+| Architecture explanation | [`docs/architecture.md`](docs/architecture.md) |
+| CQRS explanation | [`docs/cqrs.md`](docs/cqrs.md) |
+| Architecture decisions | [`docs/adr/`](docs/adr/) |
+| Pure domain model | [`backend/src/order_journey/domain/`](backend/src/order_journey/domain/) |
+| Commands, queries, and ports | [`backend/src/order_journey/application/`](backend/src/order_journey/application/) |
+| PostgreSQL and transactional outbox | [`backend/src/order_journey/adapters/persistence/`](backend/src/order_journey/adapters/persistence/) |
+| Kafka and EventBridge adapters | [`backend/src/order_journey/adapters/messaging/`](backend/src/order_journey/adapters/messaging/) |
+| FastAPI and Lambda entrypoints | [`backend/src/order_journey/entrypoints/`](backend/src/order_journey/entrypoints/) |
+| React operator dashboard | [`apps/web/`](apps/web/) |
+| React Native customer app | [`apps/mobile/`](apps/mobile/) |
+| Docker Compose reference | [`infra/compose/compose.yaml`](infra/compose/compose.yaml) |
+| AWS SAM reference | [`infra/aws/template.yaml`](infra/aws/template.yaml) |
+| OpenTelemetry collector reference | [`infra/observability/`](infra/observability/) |
+| BDD scenarios | [`features/`](features/) |
+| Static CI workflow | [`.github/workflows/static-quality.yml`](.github/workflows/static-quality.yml) |
+| OpenSpec design artifacts | [`openspec/changes/portfolio-order-journey/`](openspec/changes/portfolio-order-journey/) |
+
+See [docs/repository-map.md](docs/repository-map.md) for the dependency direction and a more detailed walkthrough.
 
 ## Commands
 

@@ -25,7 +25,7 @@ Commands return receipts. Queries read denormalized customer and operator projec
 
 ## 5. Explain the observability seam honestly
 
-Show the scaffolded `correlation_id` path through HTTP, command handling, and outbox metadata. Then point out the broker-header seams for `correlation_id` and optional `traceparent`. End-to-end W3C tracing and projector telemetry still require an integration pass. Discuss backlog age, consumer lag, and invalid-transition metrics as planned signals.
+Show the static `correlation_id` and optional `traceparent` transport representation through HTTP, outbox metadata, Kafka headers, and the consumer boundary. End-to-end OpenTelemetry context binding and projector telemetry still require an integration pass. Discuss backlog age, consumer lag, and invalid-transition metrics as planned signals.
 
 ## 6. Explain cloud readiness without overselling it
 
@@ -35,7 +35,7 @@ Lambda handlers are thin inbound adapters around the same application core. Even
 
 This repository is a GitHub-visible reference under construction. Documentation and static structure can be reviewed now. Runtime behavior, deployments, and production-readiness claims require later execution and verification.
 
-The relay design targets at-least-once delivery. Production hardening still needs broker acknowledgement before marking publication, an explicit marker commit, and a concurrent-worker strategy such as row leasing or `FOR UPDATE SKIP LOCKED`.
+The relay design targets at-least-once delivery. The static adapter now locks one pending row per transaction with `FOR UPDATE SKIP LOCKED`, waits for broker acknowledgement, and only then commits the publication marker. Production hardening still needs runtime proof under concurrent workers.
 
 ## Screenshot checklist
 

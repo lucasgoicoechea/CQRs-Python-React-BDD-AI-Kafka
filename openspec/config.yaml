@@ -2,7 +2,7 @@
 
 context: |
   Project: cqrs-python-react-bdd-ai-kafka
-  Status: empty workspace; architecture and implementation stack are not established yet.
+  Status: static portfolio scaffold present; runtime behavior has not been executed or verified.
   Portfolio intent: scalable CQRS example with Clean Architecture, observability, Kafka, React web, React Native, and AWS Lambda readiness.
   Persistence: visible OpenSpec artifacts committed with the project.
   Delivery: single portfolio documentation size exception accepted by the user.
@@ -13,13 +13,13 @@ testing:
   detected: 2026-06-02
   detection_mode: static-only
   strict_tdd: false
-  reason: No source files, manifests, test runner, or test configuration exist yet.
+  reason: Source examples and manifests exist, but the user explicitly requested static-only work without dependency installation or execution.
   runner:
     framework: null
     command: ""
   layers:
-    unit: false
-    integration: false
+    unit: true
+    integration: true
     e2e: false
   coverage:
     available: false

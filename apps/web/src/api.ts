@@ -13,12 +13,12 @@ export interface OperatorApi {
 
 type CommandReceiptWireDto = {
   order_id: string;
-  status: OrderStatus;
+  status: unknown;
 };
 
 type DelayedOrderWireDto = {
   order_id: string;
-  status: OrderStatus;
+  status: unknown;
   delayed_since: string;
 };
 
@@ -27,9 +27,22 @@ type HttpOptions = {
   fetcher?: typeof fetch;
 };
 
+const wireStatuses: Record<string, OrderStatus> = {
+  created: "CREATED",
+  payment_approved: "PAYMENT_APPROVED",
+  shipped: "SHIPPED",
+};
+
+export const normalizeWireStatus = (status: unknown): OrderStatus => {
+  if (typeof status !== "string" || !(status in wireStatuses)) {
+    throw new Error("Unsupported order status returned by the query API.");
+  }
+  return wireStatuses[status];
+};
+
 const toReceipt = (dto: CommandReceiptWireDto, response: Response): CommandReceipt => ({
   orderId: dto.order_id,
-  status: dto.status,
+  status: normalizeWireStatus(dto.status),
   correlationId: response.headers.get("x-correlation-id") ?? "not-returned",
 });
 
@@ -46,7 +59,7 @@ export const createHttpOperatorApi = ({ baseUrl, fetcher = fetch }: HttpOptions)
           customer: "Available in full journey query",
           destination: "Projection detail deferred",
           total: 0,
-          status: order.status,
+          status: normalizeWireStatus(order.status),
           createdAt: order.delayed_since,
           delayed: true,
           correlationId: "Available in telemetry",
